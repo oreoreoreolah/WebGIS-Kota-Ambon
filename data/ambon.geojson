@@ -1,0 +1,50 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Pusat Kota Ambon",
+        "deskripsi": "Ibukota Provinsi Maluku",
+        "kategori": "Kota"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          128.1814,
+          -3.6954
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Pantai Natsepa",
+        "deskripsi": "Pantai wisata terkenal di Ambon",
+        "kategori": "Wisata"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          128.2872,
+          -3.6219
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "nama": "Universitas Pattimura",
+        "deskripsi": "Perguruan Tinggi Negeri di Ambon",
+        "kategori": "Pendidikan"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          128.1852,
+          -3.6558
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Kota Ambon Explorer</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #3b82f6; /* Blue mirip dengan gambar */
+            --primary-light: #eff6ff;
+            --sidebar-bg: #ffffff;
+            --bg-color: #f8fafc;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+        }
+        
+        /* Layout Utama */
+        #app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Sidebar Kiri */
+        #left-sidebar {
+            width: 320px;
+            background-color: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.02);
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-header i {
+            color: var(--primary);
+            font-size: 24px;
+        }
+        .sidebar-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .sidebar-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 0 0 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Ringkasan Data Cards */
+        .summary-section {
+            margin-bottom: 30px;
+        }
+        .total-card {
+            background-color: var(--primary-light);
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .total-card .number {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1;
+            margin-bottom: 5px;
+        }
+        .total-card .label {
+            font-size: 12px;
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .grid-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .stat-card {
+            background-color: var(--sidebar-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+        .stat-card .number {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--primary);
+        }
+        .stat-card .label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Filter Kategori */
+        .filter-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .filter-item:last-child {
+            border-bottom: none;
+        }
+        .filter-checkbox {
+            margin-right: 12px;
+            cursor: pointer;
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+        }
+        .color-box {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            margin-right: 10px;
+        }
+        .filter-name {
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .filter-badge {
+            background-color: #f1f5f9;
+            color: var(--text-muted);
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        /* Area Peta */
+        #map-container {
+            flex: 1;
+            position: relative;
+            background: #e2e8f0;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        /* Custom Popup Leaflet yang mirip gambar */
+        .leaflet-popup-content-wrapper {
+            padding: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            width: 280px !important;
+        }
+        .leaflet-popup-close-button {
+            color: white !important;
+            padding: 8px !important;
+            z-index: 10;
+        }
+        .popup-header {
+            background-color: var(--primary);
+            color: white;
+            padding: 12px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .popup-header i {
+            font-size: 16px;
+        }
+        .popup-header h3 {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        .popup-body {
+            padding: 15px;
+            background: white;
+        }
+        .popup-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .popup-table tr {
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .popup-table tr:last-child {
+            border-bottom: none;
+        }
+        .popup-table td {
+            padding: 8px 0;
+            vertical-align: top;
+        }
+        .popup-table td:first-child {
+            color: var(--text-muted);
+            font-weight: 500;
+            width: 35%;
+        }
+        .popup-table td:last-child {
+            color: var(--text-dark);
+            font-weight: 500;
+        }
+        .popup-badge {
+            display: inline-block;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+        }
+
+        /* Custom Markers */
+        .custom-div-icon {
+            background-color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 12px;
+            color: white;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.25);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+        .custom-div-icon:hover {
+            transform: scale(1.15);
+            z-index: 1000 !important;
+        }
+
+        /* Legenda */
+        .map-legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            font-size: 12px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .map-legend h4 {
+            margin: 0 0 10px 0;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .legend-item:last-child { margin-bottom: 0; }
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        <!-- SIDEBAR KIRI (DASHBOARD) -->
+        <div id="left-sidebar">
+            <div class="sidebar-header">
+                <i class="fa-solid fa-map"></i>
+                <h2>WebGIS Kota Ambon</h2>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="summary-section">
+                    <h3 class="section-title"><i class="fa-solid fa-chart-pie"></i> RINGKASAN DATA</h3>
+                    
+                    <div class="total-card">
+                        <div class="number" id="total-locations">0</div>
+                        <div class="label">Total Lokasi Ditampilkan</div>
+                    </div>
+                    
+                    <div class="grid-cards" id="summary-cards">
+                        <!-- Kartu ringkasan akan di-generate oleh JS -->
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h3 class="section-title"><i class="fa-solid fa-filter"></i> FILTER KATEGORI</h3>
+                    <div id="filter-list">
+                        <!-- Checkbox filter akan di-generate oleh JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AREA PETA -->
+        <div id="map-container">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <script>
+        // 1. Inisialisasi Peta
+        const ambonBounds = L.latLngBounds([
+            [-3.85, 127.85],
+            [-3.45, 128.45]
+        ]);
+
+        const map = L.map('map', {
+            zoomControl: false,
+            maxBounds: ambonBounds,
+            maxBoundsViscosity: 1.0,
+            minZoom: 11
+        }).setView([-3.6954, 128.1814], 14);
+
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        // Layer Groups
+        const boundaryLayerGroup = L.layerGroup().addTo(map);
+        const dataLayerGroup = L.layerGroup().addTo(map);
+
+        // State Data
+        let allFeatures = [];
+        let categoryStats = {};
+        let activeCategories = new Set();
+        
+        // Fungsi Penentu Kategori Raw (tanpa grouping paksa)
+        function getRawCategory(props) {
+            let type = props.amenity || props.shop || "";
+            if (!type) return "Lainnya";
+            // Capitalize each word and replace underscore
+            return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        // Fungsi Penentu Ikon dan Warna Dinamis
+        function getCategoryConfig(catName) {
+            const lowerCat = catName.toLowerCase();
+            
+            // Explicit Mappings based on raw categories
+            if (lowerCat.includes('school') || lowerCat.includes('college') || lowerCat.includes('university') || lowerCat.includes('kindergarten')) 
+                return { color: '#3b82f6', icon: 'fa-solid fa-graduation-cap' }; // blue
+                
+            if (lowerCat.includes('hospital') || lowerCat.includes('clinic') || lowerCat.includes('pharmacy')) 
+                return { color: '#ef4444', icon: 'fa-solid fa-notes-medical' }; // red
+                
+            if (lowerCat.includes('marketplace') || lowerCat.includes('market')) 
+                return { color: '#9b59b6', icon: 'fa-solid fa-store' }; // purple
+                
+            if (lowerCat.includes('supermarket') || lowerCat.includes('convenience') || lowerCat.includes('mall') || lowerCat === 'shop') 
+                return { color: '#f59e0b', icon: 'fa-solid fa-basket-shopping' }; // orange
+                
+            if (lowerCat.includes('bakery') || lowerCat.includes('seafood') || lowerCat.includes('butcher') || lowerCat.includes('restaurant') || lowerCat.includes('food') || lowerCat.includes('cafe')) 
+                return { color: '#10b981', icon: 'fa-solid fa-utensils' }; // green
+                
+            if (lowerCat.includes('motorcycle') || lowerCat.includes('car')) 
+                return { color: '#64748b', icon: 'fa-solid fa-motorcycle' }; // gray
+                
+            if (lowerCat.includes('clothes') || lowerCat.includes('boutique') || lowerCat.includes('tailor') || lowerCat.includes('shoes')) 
+                return { color: '#e84393', icon: 'fa-solid fa-shirt' }; // pink
+                
+            if (lowerCat.includes('electronics') || lowerCat.includes('mobile')) 
+                return { color: '#0984e3', icon: 'fa-solid fa-laptop' }; // blue
+                
+            if (lowerCat.includes('hardware') || lowerCat.includes('furniture') || lowerCat.includes('doityourself')) 
+                return { color: '#d35400', icon: 'fa-solid fa-hammer' }; // brown
+                
+            if (lowerCat.includes('beauty') || lowerCat.includes('hairdresser') || lowerCat.includes('massage'))
+                return { color: '#fd79a8', icon: 'fa-solid fa-spa' };
+                
+            // Generate consistent color hash for any unknown category
+            let hash = 0;
+            for (let i = 0; i < catName.length; i++) {
+                hash = catName.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            const hue = Math.abs(hash % 360);
+            const color = `hsl(${hue}, 75%, 45%)`;
+            
+            return { color: color, icon: 'fa-solid fa-location-dot' };
+        }
+
+        // Helper untuk memformat penamaan key dari JSON agar lebih rapi di tabel
+        function formatKey(key) {
+            return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        }
+
+        // Helper untuk null
+        function formatVal(val) {
+            return (val && val !== 'null') ? val : '-';
+        }
+
+        // 2. Render UI Dashboard
+        function renderDashboard() {
+            const totalEl = document.getElementById('total-locations');
+            const summaryCardsEl = document.getElementById('summary-cards');
+            const filterListEl = document.getElementById('filter-list');
+            
+            summaryCardsEl.innerHTML = '';
+            filterListEl.innerHTML = '';
+            
+            let grandTotal = 0;
+            
+            // Urutkan kategori berdasarkan jumlah terbanyak
+            const sortedCategories = Object.keys(categoryStats).sort((a, b) => categoryStats[b] - categoryStats[a]);
+
+            sortedCategories.forEach(cat => {
+                const count = categoryStats[cat];
+                grandTotal += count;
+                const config = getCategoryConfig(cat);
+                
+                // Tambahkan ke Set Filter Aktif secara default
+                activeCategories.add(cat);
+
+                // Buat Summary Card (hanya 4 terbanyak)
+                if (summaryCardsEl.children.length < 4) {
+                    summaryCardsEl.innerHTML += `
+                        <div class="stat-card">
+                            <div class="number" style="color: ${config.color}">${count}</div>
+                            <div class="label" title="${cat}">${cat}</div>
+                        </div>
+                    `;
+                }
+
+                // Buat Checkbox Filter
+                filterListEl.innerHTML += `
+                    <div class="filter-item">
+                        <input type="checkbox" class="filter-checkbox" value="${cat}" checked onchange="toggleCategory('${cat}')">
+                        <div class="color-box" style="background-color: ${config.color}"></div>
+                        <div class="filter-name" title="${cat}">${cat}</div>
+                        <div class="filter-badge">${count}</div>
+                    </div>
+                `;
+            });
+
+            totalEl.innerText = grandTotal;
+            updateLegend();
+        }
+
+        // Fungsi Toggle Filter
+        window.toggleCategory = function(cat) {
+            const checkbox = document.querySelector(`input[value="${cat}"]`);
+            if (checkbox.checked) {
+                activeCategories.add(cat);
+            } else {
+                activeCategories.delete(cat);
+            }
+            renderMapData(); // Refresh peta
+        };
+
+        // 3. Render Peta (Points & Polygons) berdasarkan Filter
+        function renderMapData() {
+            dataLayerGroup.clearLayers(); // Hapus yang lama
+
+            // Filter features
+            const filteredFeatures = allFeatures.filter(f => activeCategories.has(f.properties._rawCategory));
+
+            // Hitung total lokasi tampil
+            document.getElementById('total-locations').innerText = filteredFeatures.length;
+
+            L.geoJSON(filteredFeatures, {
+                // Marker (Points)
+                pointToLayer: function (feature, latlng) {
+                    const cat = feature.properties._rawCategory;
+                    const config = getCategoryConfig(cat);
+                    
+                    let htmlIcon = `<div style="width: 100%; height: 100%; background-color: ${config.color};" class="custom-div-icon"><i class="${config.icon}"></i></div>`;
+
+                    return L.marker(latlng, {
+                        icon: L.divIcon({
+                            html: htmlIcon,
+                            className: '',
+                            iconSize: [28, 28],
+                            iconAnchor: [14, 14],
+                            popupAnchor: [0, -14]
+                        })
+                    });
+                },
+                // Polygons
+                style: function(feature) {
+                    if (feature.geometry && feature.geometry.type !== "Point") {
+                        const cat = feature.properties._rawCategory;
+                        const config = getCategoryConfig(cat);
+                        return {color: config.color, fillColor: config.color, fillOpacity: 0.35, weight: 2};
+                    }
+                },
+                // Bind Popup
+                onEachFeature: function (feature, layer) {
+                    let props = feature.properties;
+                    const name = formatVal(props.name) !== '-' ? props.name : "Tanpa Nama";
+                    const cat = props._rawCategory;
+                    const config = getCategoryConfig(cat);
+                    
+                    // Bangun HTML Tabel Dinamis (Looping semua key di GeoJSON)
+                    let tableHtml = `<table class="popup-table">`;
+                    tableHtml += `<tr><td>Kategori</td><td><span class="popup-badge" style="color: ${config.color}; background: ${config.color}20">${cat}</span></td></tr>`;
+                    
+                    // Looping seluruh properties bawaan file TASK_6
+                    for (let key in props) {
+                        // Skip system properties dan nama yang sudah ada di header
+                        if (key === '_rawCategory' || key === 'name' || !props[key] || props[key] === 'null') continue;
+                        
+                        tableHtml += `<tr><td>${formatKey(key)}</td><td style="word-break: break-word;">${props[key]}</td></tr>`;
+                    }
+                    
+                    tableHtml += `</table>`;
+
+                    const popupHTML = `
+                        <div class="popup-header" style="background-color: ${config.color}">
+                            <i class="${config.icon}"></i>
+                            <h3>${name}</h3>
+                        </div>
+                        <div class="popup-body" style="max-height: 250px; overflow-y: auto;">
+                            ${tableHtml}
+                        </div>
+                    `;
+                    
+                    layer.bindPopup(popupHTML);
+                }
+            }).addTo(dataLayerGroup);
+        }
+
+        // Tambahkan Legenda Peta
+        function updateLegend() {
+            const legendControl = L.control({position: 'bottomright'});
+            legendControl.onAdd = function () {
+                const div = L.DomUtil.create('div', 'map-legend');
+                let labels = ['<h4><i class="fa-solid fa-list-ul"></i> Kategori Lokasi</h4>'];
+                
+                // Urutkan kategori untuk legenda
+                const sortedCategories = Object.keys(categoryStats).sort((a, b) => categoryStats[b] - categoryStats[a]);
+                
+                sortedCategories.forEach(cat => {
+                    const config = getCategoryConfig(cat);
+                    labels.push(`<div class="legend-item">
+                        <div class="legend-color" style="background: ${config.color}"></div>
+                        <span>${cat}</span>
+                    </div>`);
+                });
+                div.innerHTML = labels.join('');
+                return div;
+            };
+            // Hapus yang lama jika ada
+            if (window.currentLegend) map.removeControl(window.currentLegend);
+            window.currentLegend = legendControl;
+            legendControl.addTo(map);
+        }
+
+        // 4. Muat Boundary Area
+        fetch('data/clipping_boundary.geojson')
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if(data) {
+                    L.geoJSON(data, {
+                        style: {
+                            color: '#3b82f6',
+                            weight: 2,
+                            fillColor: '#3b82f6',
+                            fillOpacity: 0.05,
+                            dashArray: '5, 5'
+                        },
+                        interactive: false
+                    }).addTo(boundaryLayerGroup);
+                }
+            }).catch(e => console.log('Boundary error:', e));
+
+        // 5. Muat Data Utama TASK_6
+        fetch('data/TASK_6.geojson')
+            .then(response => {
+                if (!response.ok) throw new Error("HTTP error");
+                return response.json();
+            })
+            .then(data => {
+                // Pra-pemrosesan Data: Gunakan kategori mentah (raw category)
+                data.features.forEach(f => {
+                    const rawCat = getRawCategory(f.properties || {});
+                    if(!f.properties) f.properties = {};
+                    f.properties._rawCategory = rawCat;
+                    
+                    categoryStats[rawCat] = (categoryStats[rawCat] || 0) + 1;
+                    allFeatures.push(f);
+                });
+                
+                renderDashboard();
+                renderMapData();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+            });
+
+    </script>
+</body>
+</html>
